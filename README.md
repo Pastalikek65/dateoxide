@@ -31,6 +31,13 @@ cargo add dateoxide-core     # Pure Rust crate
 
 ## Benchmarks
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Pastalikek65/dateoxide/main/docs/assets/benchmark-speed.svg" alt="dateoxide vs dateparser throughput benchmark (ops/sec, log scale)" width="100%" />
+</p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Pastalikek65/dateoxide/main/docs/assets/benchmark-memory.svg" alt="dateoxide vs dateparser isolated subprocess RSS memory lifecycle" width="100%" />
+</p>
+
 Measured with [`benchmarks/bench_vs_dateparser.py`](benchmarks/bench_vs_dateparser.py) on Windows 11 (32 cores), Python 3.12.10, `dateparser 1.5.1`, and `dateoxide 0.7.1` (`--release` with thin LTO), using **2,000 unique non-repeating inputs per category** for uncached measurements so LRU caching cannot distort results.
 
 ### Isolated Subprocess Startup & RSS Lifecycle
@@ -232,6 +239,23 @@ let hijri = calendars::parse_hijri("1446/09/01", &Settings::default());
 4. **O(tokens) Inverted Language Index + Diacritic Folding (`locale/mod.rs`):** Instead of iterating through 205 languages on unknown input, `dateoxide` scores exact and diacritic-folded tokens in `FxHashMap` lookups (plus Unicode script detection for Korean, Japanese, Chinese, Cyrillic, Arabic, Greek, Hebrew, Thai, Devanagari), rejecting non-date strings in microseconds.
 5. **Native Rust Calendars & Time Spans (`calendars.rs`, `umm_al_qura.rs`, `time_spans.rs`):** Official Saudi Umm al-Qura Hijri lookup table (1343–1500 AH), Solar Hijri (Jalali), Minguo, and French Republican calendar arithmetic plus compiled linear-time span detection.
 6. **GIL-Free Rayon Parallelism (`parse_batch`):** Releases Python's GIL via `py.allow_threads` and fans out across all CPU cores with Rayon.
+
+### Architecture Decision Records (`docs/adr/`)
+
+- [ADR-0001: Zero-Backtracking Byte Scanner and Linear-Time Relative Pattern Matching](docs/adr/0001-zero-backtracking-rust-lexer-and-redos-prevention.md)
+- [ADR-0002: Compile-Time Postcard Locale Database and Embedded Umm al-Qura Hijri Table](docs/adr/0002-embedded-umm-al-qura-hijri-and-compiled-locale-tables.md)
+- [ADR-0003: PyO3 GIL-Free Rayon Batching and PEP 562 Lazy Submodules](docs/adr/0003-pyo3-gil-free-rayon-batching-and-pep562-lazy-import.md)
+
+---
+
+## Oxide Ecosystem (Rust-Powered Python Accelerators)
+
+`dateoxide` is part of the **Oxide Series** — drop-in Rust + PyO3 (`abi3`) replacements for CPU- and memory-bound Python libraries with zero runtime regressions and verifiable differential test suites:
+
+| Library | Replaces | Highlights | Status |
+| :--- | :--- | :--- | :--- |
+| **[`dateoxide`](https://github.com/Pastalikek65/dateoxide)** *(this repo)* | `dateparser` | 45x–7,200x faster (1T) / 30,711x (Rayon), 205 languages, zero ReDoS, embedded Umm al-Qura Hijri | [PyPI](https://pypi.org/project/dateoxide/) · [crates.io](https://crates.io/crates/dateoxide-core) |
+| **[`icaloxide`](https://github.com/Pastalikek65/icaloxide)** | `icalendar` + `recurring-ical-events` | 66x–613x faster parsing & RRULE queries, 64.6% lower RSS, arena AST, SIMD unfolding, embedded IANA TZDB | Beta (`v0.10.0`) |
 
 ---
 
